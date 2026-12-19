@@ -262,6 +262,7 @@ class Layout3dUsermod : public Usermod {
     void setup() override {
       registerEffects3d();
       registerEffectsXmas();
+      registerEffectsCalm();
       reloadLayout();   // LittleFS is already mounted here; synthetic fallback is rebuilt in loop() once the strip exists
     }
 

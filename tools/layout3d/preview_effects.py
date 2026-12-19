@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the layout3d effects to animated GIFs on the real tree coordinates.
 
-This is a Python port of the effect *math* of usermods/layout3d/fx_3d.cpp and fx_xmas.cpp
+This is a Python port of the effect *math* of usermods/layout3d/fx_3d.cpp, fx_xmas.cpp and fx_calm.cpp
 (not the C++ itself). Keep both in sync when changing formulas. Noise (perlin8) and the random
 number generator differ from the firmware, everything else uses the same formulas and units.
 
@@ -170,6 +170,7 @@ class Fx:
     defaults = {}
     seconds = 3.0      # GIF length
     warmup = 0.0       # simulated seconds before recording (real time, not scaled)
+    fps = None         # GIF frame rate override (default: render_effect argument)
     sheet_at = None    # second of the contact sheet frame (default: middle)
 
     def __init__(self, tree, rng, **over):
@@ -696,8 +697,123 @@ class Decorate(Fx):
         return c * visible[:, None]
 
 
+# ---- calm effects (fx_calm.cpp) ----------------------------------------------------------------
+CALM_WARM, CALM_COOL, CALM_INDIGO = col(255, 190, 110), col(205, 225, 255), col(40, 45, 210)
+CALM_AMBER, CALM_GOLD = col(255, 140, 20), col(255, 185, 45)
+NIGHT_PERIOD, NIGHT_CYCLES = 40.0, 90
+
+
+def u8f(v):
+    return (np.asarray(v).astype(np.int64) & 0xFF) / 255.0
+
+
+def bump(x):
+    return np.sin(np.pi * clamp01(x)) ** 2
+
+
+class CalmGlow(Fx):
+    name = "Ruhig Warmes Gluehen"
+    defaults = dict(sx=127, ix=100, pal=31, o1=0)
+    seconds, fps = 8.0, 10
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        nx = np.floor(T.x * 40 / 16)
+        ny = np.floor(T.y * 40 / 16) - int(t * 8)
+        nz = np.floor(T.z * 40 / 16) + int(t * 5)
+        v = perlin8(nx, ny, nz)
+        n = clamp01(0.5 + (v - 128) / 130.0)
+        b = 1 - p["ix"] / 255.0 * (1 - n)
+        if p["o1"]:
+            idx = np.floor(np.mod(T.h * 0.6 + (v - 128) * 0.5 + t, 256)).astype(int)
+            return pal_col(p["pal"], idx, to_u8(b * 255))
+        return scaled(CALM_WARM, b)
+
+
+class CalmFairy(Fx):
+    name = "Ruhig Lichterkette"
+    defaults = dict(sx=127, ix=77, pal=48, o1=0)
+    seconds, fps = 8.0, 10
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        hs = hash32(T.idx.astype(np.uint64) * 2654435761 + 11)
+        rate = (500 + ((hs >> 8) % 400)) / 3600.0
+        x = (t * rate + ((hs >> 20) & 0xFF) / 256.0) % 1.0
+        b = 1 - p["ix"] / 255.0 * (0.5 - 0.5 * np.cos(2 * np.pi * x))
+        if p["o1"]:
+            return scaled(CALM_WARM, b)
+        return pal_col(p["pal"], (hs & 0xFF).astype(int), to_u8(b * 255))
+
+
+class CalmGradient(Fx):
+    name = "Ruhig Farbverlauf"
+    defaults = dict(sx=127, ix=64, pal=31)
+    seconds, fps = 8.0, 10
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        s = 0.25 + p["ix"] / 85.33
+        idx = np.floor(np.mod(T.h * s - t * 256.0 * 32.0 / 3600.0, 256)).astype(int)
+        return pal_col(p["pal"], idx)
+
+
+class CalmRotate(Fx):
+    name = "Ruhig Sanfte Drehung"
+    defaults = dict(sx=127, ix=64, pal=6)
+    seconds, fps = 8.0, 10
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        u = np.mod(T.a + T.h * p["ix"] / 255.0 - t * 256.0 * 72.0 / 3600.0, 256)
+        f = np.where(u < 128, u * 2, (256 - u) * 2)
+        return pal_col(p["pal"], np.floor(np.minimum(f, 255)).astype(int))
+
+
+class CalmWinter(Fx):
+    name = "Ruhig Winternacht"
+    defaults = dict(sx=127, ix=128, c1=90)
+    seconds, fps = 8.0, 10
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        amount = p["ix"] / 255.0
+        base = scaled(CALM_INDIGO, np.full(T.n, p["c1"] / 255.0))
+        u = t + (hash32(T.idx.astype(np.uint64) * 31 + 7) & 0xFFFF) * (NIGHT_PERIOD / 65536.0)
+        cf = np.floor(u / NIGHT_PERIOD)
+        tau = u - cf * NIGHT_PERIOD
+        hs = hash32(hash32(T.idx.astype(np.uint64) + 1) + (cf.astype(np.uint64) % NIGHT_CYCLES) * 977)
+        D = 3.0 + 3.0 * u8f(hs >> 16)
+        st = u8f(hs >> 8) * (NIGHT_PERIOD - D)
+        on = (u8f(hs) < amount) & (tau >= st) & (tau < st + D)
+        k = np.where(on, bump((tau - st) / D), 0.0)[:, None]
+        return base * (1 - k) + CALM_COOL[None, :] * k
+
+
+class CalmFireflies(Fx):
+    name = "Ruhig Gluehwuermchen"
+    defaults = dict(sx=127, ix=230)
+    seconds, fps = 8.0, 10
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        cf = math.floor(t / NIGHT_PERIOD)
+        tau = t - cf * NIGHT_PERIOD
+        cyc = int(cf) % NIGHT_CYCLES
+        base = CALM_AMBER * 0.2
+        hs = hash32(hash32(T.idx.astype(np.uint64) + 101) + cyc * 977)
+        D = 4.0 + 4.0 * u8f(hs >> 16)
+        v = perlin8(np.floor(T.x * 40 / 16), np.floor(T.y * 40 / 16), np.floor(T.z * 40 / 16))
+        nn = clamp01((v - 70.0) / 116.0)
+        st = nn * (NIGHT_PERIOD - 20.0) + u8f(hs >> 8) * 12.0
+        on = (u8f(hs) < p["ix"] / 255.0) & (tau >= st) & (tau < st + D)
+        k = np.where(on, bump((tau - st) / D), 0.0)[:, None]
+        return base[None, :] * (1 - k) + CALM_GOLD[None, :] * k
+
+
 EFFECTS = [Planes, Sphere, FairyDust, Rain, Fog, Aurora, Stars, Fireworks,
-           Snowfall, CandyCane, Baubles, BethlehemStar, Garland, Lighthouse, Candle, SnowGlobe, Decorate]
+           Snowfall, CandyCane, Baubles, BethlehemStar, Garland, Lighthouse, Candle, SnowGlobe, Decorate,
+           CalmGlow, CalmFairy, CalmGradient, CalmRotate, CalmWinter, CalmFireflies]
 
 
 def slug(name):
@@ -736,6 +852,7 @@ def draw_frame(tree, colors, size=(W, H), glow=True):
 
 def render_effect(tree, cls, out_dir, fps=15, sim_hz=30, seed=7):
     fx = cls(tree, np.random.default_rng(seed))
+    fps = fx.fps or fps
     frames, sheet = [], None
     total = int(fx.seconds * fps)
     sheet_frame = int((fx.sheet_at if fx.sheet_at is not None else fx.seconds * 0.5) * fps)

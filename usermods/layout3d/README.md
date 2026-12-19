@@ -50,3 +50,9 @@ Effect time is in "scaled seconds" (speed 127 = 1 per second, accumulated per fr
     python3 tools/layout3d/preview_effects.py [--out dir/] [effect-slug ...]
 
 Keep the Python and C++ formulas in sync when you change an effect (noise and random numbers differ).
+
+Calm evening effects (`fx_calm.cpp`, prefix `Ruhig`; slow, soft, no hard flashing, tree mostly lit; at default speed nothing
+changes faster than a few seconds): `Ruhig Warmes Gluehen` (warm white / palette, slow 3D noise brightness),
+`Ruhig Lichterkette` (fixed palette colour per LED with subtle breathing, check: warm white),
+`Ruhig Farbverlauf` (height gradient drifting up, ~2 min per cycle), `Ruhig Sanfte Drehung` (palette by angle, ~50 s per turn, twist),
+`Ruhig Winternacht` (dim indigo, a few stars fade up and down), `Ruhig Gluehwuermchen` (amber base, LEDs swell to gold, clustered by 3D noise).
