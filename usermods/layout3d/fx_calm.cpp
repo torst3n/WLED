@@ -23,13 +23,19 @@ static inline float bump(float x) { float s = sinf(3.14159265f * clamp01(x)); re
 // sliders: speed, depth; check: use the palette instead of warm white
 // ---------------------------------------------------------------------------------------------
 static void mode_calm_glow(void) {
-  Hdr* h = beginFx(0);
+  Hdr* h = beginFx(sizeof(float) * 2);
   if (!h) { fxFallback(); return; }
   const float t = h->t;
+  // noise offsets in their own accumulators, wrapped at the uint16 noise period (65536), so the
+  // hourly clock wrap does not teleport the noise field
+  float* off = stateOf<float>(h);
+  if (SEGENV.call == 0) { off[0] = 0.0f; off[1] = 0.0f; }
+  off[0] += h->dt * 8.0f; if (off[0] >= 65536.0f) off[0] -= 65536.0f;
+  off[1] += h->dt * 5.0f; if (off[1] >= 65536.0f) off[1] -= 65536.0f;
   const float depth = float(SEGMENT.intensity) * (1.0f / 255.0f);
   const bool usePal = SEGMENT.check1;
-  const uint16_t ty = (uint16_t)(int)(t * 8.0f);              // pattern drifts upwards
-  const uint16_t tz = (uint16_t)(int)(t * 5.0f);
+  const uint16_t ty = (uint16_t)(int)off[0];                  // pattern drifts upwards
+  const uint16_t tz = (uint16_t)(int)off[1];
   Mapper m(SEGMENT);
   m.each([&](unsigned, uint16_t, const P& p) -> uint32_t {
     uint16_t nx = (uint16_t)((unsigned(p.x) * 40u) >> 4);
@@ -39,8 +45,8 @@ static void mode_calm_glow(void) {
     float n = clamp01(0.5f + (v - 128.0f) * (1.0f / 130.0f));
     float b = 1.0f - depth * (1.0f - n);
     if (usePal) {
-      uint8_t idx = (uint8_t)(int)wrap256(float(p.h) * 0.6f + (v - 128.0f) * 0.5f + t);
-      return palCol(idx, toU8(b * 255.0f));
+      uint8_t idx = (uint8_t)(int)wrap256(float(p.h) * 0.6f + (v - 128.0f) * 0.5f + t * (256.0f * 16.0f / 3600.0f));   // whole cycles per hour
+      return palColWrap(idx, toU8(b * 255.0f));
     }
     return scaled(CALM_WARM, b);
   });
@@ -52,9 +58,15 @@ static const char _data_FX_MODE_CALM_GLOW[] PROGMEM = "Ruhig Warmes Gluehen@!,Ti
 // sliders: speed, breathing depth; check: warm white only
 // ---------------------------------------------------------------------------------------------
 static void mode_calm_fairy(void) {
-  Hdr* h = beginFx(0);
+  Hdr* h = beginFx(sizeof(float) * 2);
   if (!h) { fxFallback(); return; }
   const float t = h->t;
+  // noise offsets in their own accumulators, wrapped at the uint16 noise period (65536), so the
+  // hourly clock wrap does not teleport the noise field
+  float* off = stateOf<float>(h);
+  if (SEGENV.call == 0) { off[0] = 0.0f; off[1] = 0.0f; }
+  off[0] += h->dt * 8.0f; if (off[0] >= 65536.0f) off[0] -= 65536.0f;
+  off[1] += h->dt * 5.0f; if (off[1] >= 65536.0f) off[1] -= 65536.0f;
   const float depth = float(SEGMENT.intensity) * (1.0f / 255.0f);
   const bool warm = SEGMENT.check1;
   Mapper m(SEGMENT);
@@ -82,7 +94,7 @@ static void mode_calm_gradient(void) {
   const float drift = t * (256.0f * 32.0f / 3600.0f);                           // whole cycles per hour: seamless wrap
   Mapper m(SEGMENT);
   m.each([&](unsigned, uint16_t, const P& p) -> uint32_t {
-    return palCol((uint8_t)(int)wrap256(float(p.h) * s - drift));
+    return palColWrap((uint8_t)(int)wrap256(float(p.h) * s - drift));
   });
 }
 static const char _data_FX_MODE_CALM_GRADIENT[] PROGMEM = "Ruhig Farbverlauf@!,Streckung;!,!;!;12;sx=127,ix=64,pal=31";

@@ -53,6 +53,11 @@ static inline uint32_t palCol(uint8_t idx, uint8_t bri = 255) {
   return SEGMENT.color_from_palette(idx, false, false, 0, bri);
 }
 
+// same, but wrapping 255 -> 0 smoothly (for indices that scroll through the palette)
+static inline uint32_t palColWrap(uint8_t idx, uint8_t bri = 255) {
+  return SEGMENT.color_from_palette(idx, false, true, 0, bri);
+}
+
 static inline void fxFallback() { SEGMENT.fill(SEGCOLOR(0)); }
 
 } // namespace layout3d

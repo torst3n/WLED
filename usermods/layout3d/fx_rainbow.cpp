@@ -18,7 +18,7 @@ static inline uint32_t rainbow(float hue, float bri) {
 }
 // rainbow hue, or the segment palette at the same position
 static inline uint32_t rbCol(bool usePal, float hue, float bri = 1.0f) {
-  if (usePal) return palCol((uint8_t)(int)wrap256(hue), toU8(bri * 255.0f));
+  if (usePal) return palColWrap((uint8_t)(int)wrap256(hue), toU8(bri * 255.0f));
   return rainbow(hue, bri);
 }
 static inline float sstep(float e0, float e1, float x) {
