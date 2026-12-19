@@ -47,3 +47,15 @@ static inline uint32_t palCol(uint8_t idx, uint8_t bri = 255) {
 static inline void fxFallback() { SEGMENT.fill(SEGCOLOR(0)); }
 
 } // namespace layout3d
+
+namespace layout3d {
+
+// circular distance of two 8-bit angles (0..128)
+static inline int angDiff(uint8_t a, uint8_t b) {
+  int d = int((uint8_t)(a - b));
+  return d > 128 ? 256 - d : d;
+}
+// colour c scaled by b (0..1)
+static inline uint32_t scaled(uint32_t c, float b) { return color_fade(c, toU8(b * 255.0f)); }
+
+} // namespace layout3d
