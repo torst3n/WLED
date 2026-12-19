@@ -78,5 +78,6 @@ class Mapper {
 void registerEffects3d();   // fx_3d.cpp
 void registerEffectsXmas(); // fx_xmas.cpp
 void registerEffectsCalm(); // fx_calm.cpp
+void registerEffectsRainbow(); // fx_rainbow.cpp
 
 } // namespace layout3d

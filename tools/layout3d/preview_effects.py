@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the layout3d effects to animated GIFs on the real tree coordinates.
 
-This is a Python port of the effect *math* of usermods/layout3d/fx_3d.cpp, fx_xmas.cpp and fx_calm.cpp
+This is a Python port of the effect *math* of usermods/layout3d/fx_3d.cpp, fx_xmas.cpp, fx_calm.cpp and fx_rainbow.cpp
 (not the C++ itself). Keep both in sync when changing formulas. Noise (perlin8) and the random
 number generator differ from the firmware, everything else uses the same formulas and units.
 
@@ -811,9 +811,133 @@ class CalmFireflies(Fx):
         return base[None, :] * (1 - k) + CALM_GOLD[None, :] * k
 
 
+# ---- rainbow effects and candy stick (fx_rainbow.cpp) -------------------------------------------
+def rainbow(hue, bri=1.0):
+    """True HSV rainbow, hue 0..256 (wraps), same maths as fx_rainbow.cpp."""
+    x = np.mod(hue, 256.0) * (6.0 / 256.0)
+    r = np.clip(np.abs(x - 3.0) - 1.0, 0, 1)
+    g = np.clip(2.0 - np.abs(x - 2.0), 0, 1)
+    b = np.clip(2.0 - np.abs(x - 4.0), 0, 1)
+    return np.stack([r, g, b], axis=-1) * np.asarray(bri, dtype=float)[..., None]
+
+
+def rb_col(p, hue, bri=1.0):
+    hue = np.broadcast_to(np.asarray(hue, dtype=float), np.shape(hue))
+    bri = np.broadcast_to(np.asarray(bri, dtype=float), hue.shape)
+    if p["o1"]:
+        return pal_col(p["pal"], np.floor(np.mod(hue, 256.0)).astype(int), to_u8(bri * 255))
+    return rainbow(hue, bri)
+
+
+def sstep(e0, e1, x):
+    u = clamp01((x - e0) / (e1 - e0))
+    return u * u * (3 - 2 * u)
+
+
+class RbRise(Fx):
+    name = "Regenbogen Aufsteigend"
+    defaults = dict(sx=127, ix=128, pal=11, o1=0)
+    seconds, fps = 5.0, 15
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        s = (0.5 + p["ix"] / 128.0) * 256.0 / 255.0
+        return rb_col(p, T.h * s - t * 256.0 * 300.0 / 3600.0)
+
+
+class RbSpiral(Fx):
+    name = "Regenbogen Spirale"
+    defaults = dict(sx=127, ix=85, c1=0, pal=11, o1=0)
+    seconds, fps = 5.0, 15
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        turns = p["ix"] * 3.0 / 255.0
+        reps = 1 + p["c1"] // 52
+        return rb_col(p, T.a * reps + T.h * (turns * 256.0 / 255.0) - t * 256.0 * 240.0 / 3600.0)
+
+
+class RbSpheres(Fx):
+    name = "Regenbogen Kugelwellen"
+    defaults = dict(sx=127, ix=128, pal=11, o1=0)
+    seconds, fps = 5.0, 15
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        k = 256.0 / (40.0 + p["ix"] * 0.5)
+        cx = 128 + 35 * math.sin(2 * math.pi * t / 60.0)
+        cz = 128 + 35 * math.cos(2 * math.pi * t / 90.0)
+        cy = 110 + 50 * math.sin(2 * math.pi * t / 72.0)
+        d = np.sqrt((T.x - cx) ** 2 + (T.y - cy) ** 2 + (T.z - cz) ** 2)
+        return rb_col(p, d * k - t * 256.0 * 480.0 / 3600.0)
+
+
+class RbPlane(Fx):
+    name = "Regenbogen Drehscheibe"
+    defaults = dict(sx=127, ix=128, pal=11, o1=0)
+    seconds, fps = 5.0, 15
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        k = 256.0 / (80.0 + p["ix"])
+        th = 2 * math.pi * t / 30.0
+        tilt = 0.5 * math.sin(2 * math.pi * t / 80.0)
+        u = (T.x - 128) * math.cos(th) + (T.z - 128) * math.sin(th) + (T.h - 128) * tilt
+        return rb_col(p, u * k - t * 256.0 * 60.0 / 3600.0)
+
+
+class RbSparkle(Fx):
+    name = "Regenbogen Funkeln"
+    defaults = dict(sx=127, ix=128, c1=60, pal=11, o1=0)
+    seconds, fps = 5.0, 15
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        P_, CYC = 4.0, 900
+        dens = p["ix"] * 0.6 / 255.0
+        base = rb_col(p, T.h * 0.8 - t * 256.0 * 60.0 / 3600.0, p["c1"] / 255.0)
+        u = t + (hash32(T.idx.astype(np.uint64) * 31 + 5) & 0xFFFF) * (P_ / 65536.0)
+        cf = np.floor(u / P_)
+        tau = u - cf * P_
+        hs = hash32(hash32(T.idx.astype(np.uint64) + 3) + (cf.astype(np.uint64) % CYC) * 977)
+        st = ((hs >> 8) & 0xFF) / 255.0 * (P_ - 0.6)
+        w = tau - st
+        on = (((hs & 0xFF) / 255.0) < dens) & (w >= 0) & (w < 0.6)
+        env = np.where(w < 0.08, w / 0.08, (1 - (w - 0.08) / 0.52) ** 2)
+        k = np.where(on, np.clip(env, 0, 1), 0.0)[:, None]
+        sp = rb_col(dict(p, o1=p["o1"]), ((hs >> 16) & 0xFF).astype(float))
+        return base * (1 - k) + sp * k
+
+
+class CandyStick(Fx):
+    name = "Xmas Candy Stick"
+    defaults = dict(sx=127, ix=102, c1=128, c2=128, o1=0)
+    seconds, fps = 5.0, 15
+
+    def render(self):
+        T, p, t = self.tree, self.p, self.t
+        red, white = col(225, 0, 15), col(255, 255, 255)
+        pin = red * (110 / 255.0)
+        N = 1 + (p["ix"] * 6) // 256
+        w = 0.5 * (0.2 + p["c1"] * 0.4 / 255.0)
+        turns = p["c2"] * 6.0 / 255.0
+        e, pinC, pinW = 0.025, w + 0.07, 0.022
+        ph = T.a / 256.0 + T.h * (turns / 255.0) - t * 240.0 / 3600.0
+        f = (ph * N) % 1.0
+        d = np.abs(f - 0.5)
+        kr = 1 - sstep(w - e, w + e, d)
+        kp = np.where(f < 0.5, 0.0, 1 - sstep(pinW - e * 0.6, pinW + e * 0.6, np.abs(d - pinC)))
+        c = white[None, :] * (1 - kr[:, None]) + red[None, :] * kr[:, None]
+        c = c * (1 - kp[:, None]) + pin[None, :] * kp[:, None]
+        s = 0.5 + 0.5 * np.sin(2 * np.pi * (T.h * 1.5 / 255.0 - t * 600.0 / 3600.0))
+        sh = (s ** 4 * 0.45 * np.clip(kr + kp, 0, 1))[:, None]
+        return c * (1 - sh) + white[None, :] * sh
+
+
 EFFECTS = [Planes, Sphere, FairyDust, Rain, Fog, Aurora, Stars, Fireworks,
            Snowfall, CandyCane, Baubles, BethlehemStar, Garland, Lighthouse, Candle, SnowGlobe, Decorate,
-           CalmGlow, CalmFairy, CalmGradient, CalmRotate, CalmWinter, CalmFireflies]
+           CalmGlow, CalmFairy, CalmGradient, CalmRotate, CalmWinter, CalmFireflies,
+           RbRise, RbSpiral, RbSpheres, RbPlane, RbSparkle, CandyStick]
 
 
 def slug(name):

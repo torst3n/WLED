@@ -56,3 +56,10 @@ changes faster than a few seconds): `Ruhig Warmes Gluehen` (warm white / palette
 `Ruhig Lichterkette` (fixed palette colour per LED with subtle breathing, check: warm white),
 `Ruhig Farbverlauf` (height gradient drifting up, ~2 min per cycle), `Ruhig Sanfte Drehung` (palette by angle, ~50 s per turn, twist),
 `Ruhig Winternacht` (dim indigo, a few stars fade up and down), `Ruhig Gluehwuermchen` (amber base, LEDs swell to gold, clustered by 3D noise).
+
+Rainbow effects (`fx_rainbow.cpp`, prefix `Regenbogen`; true HSV rainbow, check `Palette` uses the segment palette instead):
+`Regenbogen Aufsteigend` (bands rising up the tree), `Regenbogen Spirale` (angle + height twist, 1-5 repetitions, rotating),
+`Regenbogen Kugelwellen` (rainbow spheres expanding from a wandering centre inside the tree), `Regenbogen Drehscheibe`
+(rainbow plane rotating around the trunk with a slow height tilt), `Regenbogen Funkeln` (dim shifting rainbow with bright rainbow sparkles, ~0.5 s fade).
+Also in this file: `Xmas Candy Stick` (white base, thick red helical stripes with a thin dark-red pinstripe, soft edges, 15 s per turn,
+moving white shine; sliders: speed, stripe count, width, twist; check "Eigene Farben" uses colours 1/2). Unlike `Xmas Zuckerstange` it has few, wide stripes.
