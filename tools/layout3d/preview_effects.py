@@ -252,7 +252,7 @@ class FairyDust(Fx):
         surf = 127.5 * (1 + np.sin(dist / interval + t * 3.0))
         lit = np.abs(T.h - surf) <= band
         hue = int(t * 12) & 0xFF
-        c = pal_col(p["pal"], (hue + T.x.astype(int) * 3 + T.z.astype(int) * 7) & 0xFF)
+        c = pal_col(p["pal"], (hue + (T.x.astype(int) * 3 + T.z.astype(int) * 7) // 9) & 0xFF)
         if p["o1"]:
             self.buf = self.buf * (1 - 40 / 256.0)
             self.buf[lit] = c[lit]

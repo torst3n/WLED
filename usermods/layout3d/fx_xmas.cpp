@@ -222,7 +222,7 @@ static void mode_xmas_garland(void) {
     float best = 0.0f;
     for (unsigned b = 0; b < nb; b++) {
       float c = t * 40.0f + float(b) * 256.0f / float(nb);
-      float d = fabsf(fmodf(u - c + 128.0f + 4096.0f, 256.0f) - 128.0f);
+      float d = fabsf(wrap256(u - c + 128.0f) - 128.0f);
       if (d < wd) { float v = 1.0f - d / wd; v *= sqrtf(v); if (v > best) best = v; }
     }
     if (best <= 0.0f) return 0;
@@ -247,9 +247,9 @@ static void mode_xmas_lighthouse(void) {
   Mapper m(SEGMENT);
   m.each([&](unsigned, uint16_t, const P& p) -> uint32_t {
     uint32_t col = palCol(p.h, bg);
-    float d1 = fabsf(fmodf(float(p.a) - theta + 128.0f + 4096.0f, 256.0f) - 128.0f);
+    float d1 = fabsf(wrap256(float(p.a) - theta + 128.0f) - 128.0f);
     float d = d1;
-    if (dbl) { float d2 = fabsf(fmodf(float(p.a) - theta + 256.0f + 4096.0f, 256.0f) - 128.0f); if (d2 < d) d = d2; }
+    if (dbl) { float d2 = fabsf(wrap256(float(p.a) - theta + 256.0f) - 128.0f); if (d2 < d) d = d2; }
     // note: second beam is 128 units (180 degrees) behind the first one
     if (d < wid) { float v = 1.0f - d / wid; col = color_add(col, scaled(WARM_WHITE, v * v)); }
     return col;

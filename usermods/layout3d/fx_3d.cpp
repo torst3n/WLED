@@ -80,7 +80,8 @@ static void mode_3d_fairydust(void) {
     float dist = sqrtf(dx * dx + dz * dz);
     float surf = 127.5f * (1.0f + sinf(dist / interval + t * 3.0f));
     if (fabsf(float(p.h) - surf) > band) return 0;
-    return palCol((uint8_t)(hueBase + p.x * 3 + p.z * 7));
+    // /9: MoonLight used grid cells (~9 layout units each), keeps the same colour spread across the tree
+    return palCol((uint8_t)(hueBase + (p.x * 3 + p.z * 7) / 9));
   }, trail);
   return;
 }

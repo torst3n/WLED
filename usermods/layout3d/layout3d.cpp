@@ -97,21 +97,27 @@ P get(uint16_t i) {
 
 uint16_t physicalIndexForSegmentPixel(const Segment& seg, unsigned i) {
   if (!seg.isActive()) return NO_LED;
-  unsigned logical;
+  // Virtual canvas position, mirroring Segment::setPixelColor() / WS2812FX::blendSegment():
+  // reverse is applied on the virtual canvas, then X/Y are swapped for transposed segments.
+  unsigned vw, vh, x, y;
   if (seg.is2D()) {
-    unsigned vw = Segment::vWidth(), vh = Segment::vHeight();
+    vw = Segment::vWidth(); vh = Segment::vHeight();
     if (vw == 0 || vh == 0) return NO_LED;
-    unsigned x = i % vw, y = i / vw;
-    if (y >= vh) return NO_LED;
-    if (seg.reverse)   x = vw - 1 - x;
-    if (seg.reverse_y) y = vh - 1 - y;
-    logical = (seg.startY + y) * Segment::maxWidth + seg.start + x;
+    x = i % vw; y = i / vw;
+  } else if (Segment::maxHeight != 1 && seg.width() == 1 && seg.height() > 1) {
+    // vertical 1D segment on a matrix set-up
+    vw = 1; vh = seg.height();
+    x = 0; y = i;
   } else {
-    unsigned len = seg.width();
-    if (i >= len) return NO_LED;
-    unsigned x = seg.reverse ? len - 1 - i : i;
-    logical = seg.startY * Segment::maxWidth + seg.start + x;
+    vw = seg.width(); vh = 1;
+    x = i; y = 0;
   }
+  if (x >= vw || y >= vh) return NO_LED;
+  if (seg.reverse)   x = vw - 1 - x;
+  if (seg.reverse_y) y = vh - 1 - y;
+  if (seg.transpose && seg.is2D()) std::swap(x, y);
+  if (x >= seg.width() || y >= seg.height()) return NO_LED;
+  unsigned logical = (seg.startY + y) * Segment::maxWidth + seg.start + x;
   if (logical > 0xFFFE) return NO_LED;
   uint16_t phys = strip.getMappedPixelIndex((uint16_t)logical);
   return (phys >= strip.getLengthTotal()) ? NO_LED : phys;

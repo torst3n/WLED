@@ -29,7 +29,7 @@ Max 2048 LEDs, file max 40 kB.
 `loaded()`, `count()`, `get(phys)` -> `P{x,y,z,h,a,r}`, `physicalIndexForSegmentPixel(seg, i)`, `Mapper`.
 Segment pixel -> physical LED: `start + i` (reverse respected), then the active ledmap
 (`strip.getMappedPixelIndex`). For 2D segments the virtual pixel `x + y*W` is used with the 2D logical index.
-Requirements: grouping 1, spacing 0, no mirror, no segment offset. Best used with a 1D segment covering all LEDs.
+Requirements: grouping 1, spacing 0, no mirror, no segment offset (reverse, reverse_y and transpose are handled). Best used with a 1D segment covering all LEDs.
 
 ## Effects
 
