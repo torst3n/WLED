@@ -1,0 +1,49 @@
+#pragma once
+// helpers shared by fx_3d.cpp and fx_xmas.cpp (internal)
+#include "layout3d.h"
+#include <math.h>
+
+namespace layout3d {
+
+// All distances are in layout units (0..255, trunk at x = z = 128, height 0..255).
+// Effect time "t" is in scaled seconds: speed 127 = 1 unit per second, advanced every frame (no jumps when
+// the speed slider moves). The Python preview uses the same definition.
+struct Hdr {
+  float    t;      // scaled seconds
+  float    dt;     // scaled seconds of this frame
+  uint32_t last;   // strip.now of the previous frame
+};
+
+// Allocates Hdr + extra bytes of state in SEGENV.data and advances the time. nullptr if out of memory.
+static inline Hdr* beginFx(size_t extra) {
+  if (!SEGENV.allocateData(sizeof(Hdr) + extra)) return nullptr;
+  Hdr* h = reinterpret_cast<Hdr*>(SEGENV.data);
+  if (SEGENV.call == 0) { h->t = 0.0f; h->dt = 0.0f; h->last = strip.now; }
+  uint32_t ms = strip.now - h->last;
+  if (ms > 200) ms = 200;                      // long pauses (segment off, debugger) must not teleport the animation
+  h->last = strip.now;
+  h->dt = float(ms) * 0.001f * float(SEGMENT.speed + 1) * (1.0f / 128.0f);
+  h->t += h->dt;
+  return h;
+}
+
+template <typename S> static inline S* stateOf(Hdr* h) { return reinterpret_cast<S*>(h + 1); }
+
+static inline uint32_t hash32(uint32_t x) {
+  x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16;
+  return x;
+}
+static inline float frac(float v) { return v - floorf(v); }
+static inline float clamp01(float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
+static inline uint8_t toU8(float v) { return v <= 0.0f ? 0 : (v >= 255.0f ? 255 : (uint8_t)(v + 0.5f)); }
+static inline float rnd01() { return float(hw_random16()) * (1.0f / 65536.0f); }
+static inline float rndRange(float lo, float hi) { return lo + (hi - lo) * rnd01(); }
+
+// palette colour for index idx (0..255, wraps) scaled by brightness bri (0..255)
+static inline uint32_t palCol(uint8_t idx, uint8_t bri = 255) {
+  return SEGMENT.color_from_palette(idx, false, false, 0, bri);
+}
+
+static inline void fxFallback() { SEGMENT.fill(SEGCOLOR(0)); }
+
+} // namespace layout3d

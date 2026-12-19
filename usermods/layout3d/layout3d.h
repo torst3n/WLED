@@ -57,6 +57,18 @@ class Mapper {
       if (_is2D) _seg.setPixelColorXY(int(i % _w), int(i / _w), c);
       else       _seg.setPixelColor(int(i), c);
     }
+    // Calls f(i, phys, p) for every virtual pixel with an LED and sets the returned colour.
+    // Pixels without LED are set to black. With skipBlack, black results leave the pixel untouched
+    // (used by "trail" modes that fade the buffer before drawing).
+    template <typename F> void each(F f, bool skipBlack = false) const {
+      const uint16_t n = count();
+      for (unsigned i = 0; i < _len; i++) {
+        uint16_t ph = phys(i);
+        if (ph == NO_LED || ph >= n) { if (!skipBlack) set(i, 0); continue; }
+        uint32_t c = f(i, ph, get(ph));
+        if (c || !skipBlack) set(i, c);
+      }
+    }
   private:
     const Segment& _seg;
     bool _is2D;
