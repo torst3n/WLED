@@ -30,3 +30,23 @@ Max 2048 LEDs, file max 40 kB.
 Segment pixel -> physical LED: `start + i` (reverse respected), then the active ledmap
 (`strip.getMappedPixelIndex`). For 2D segments the virtual pixel `x + y*W` is used with the 2D logical index.
 Requirements: grouping 1, spacing 0, no mirror, no segment offset. Best used with a 1D segment covering all LEDs.
+
+## Effects
+
+All effects are registered with `strip.addEffect(255, ...)` (normal WLED effects: presets, playlists, palettes).
+Flag `12`: they run on 1D segments (main case) and on 2D segments (virtual pixel `x + y*W` -> physical LED).
+Default sliders are tuned for the 300 LED tree.
+
+3D (`fx_3d.cpp`): `3D Ebenen`, `3D Kugel`, `3D Feenstaub` (surface-band ripples, default palette Jul),
+`3D Regen`, `3D Nebel`, `3D Polarlicht`, `3D Sternenhimmel`, `3D Feuerwerk`.
+
+Christmas (`fx_xmas.cpp`): `Xmas Schneefall`, `Xmas Zuckerstange`, `Xmas Christbaumkugeln`,
+`Xmas Stern von Bethlehem`, `Xmas Goldgirlande`, `Xmas Leuchtturm`, `Xmas Kerzenschein`,
+`Xmas Schneekugel`, `Xmas Baum schmuecken`.
+
+Effect time is in "scaled seconds" (speed 127 = 1 per second, accumulated per frame). Distances are in layout units (0..255).
+`tools/layout3d/preview_effects.py` is a Python port of the formulas that renders GIFs on the real tree:
+
+    python3 tools/layout3d/preview_effects.py [--out dir/] [effect-slug ...]
+
+Keep the Python and C++ formulas in sync when you change an effect (noise and random numbers differ).

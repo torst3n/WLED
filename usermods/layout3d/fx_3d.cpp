@@ -84,7 +84,7 @@ static void mode_3d_fairydust(void) {
   }, trail);
   return;
 }
-static const char _data_FX_MODE_3D_FAIRYDUST[] PROGMEM = "3D Feenstaub@!,Abstand,Dicke,,,Nachleuchten;!;!;12;sx=90,ix=128,c1=40,pal=31";
+static const char _data_FX_MODE_3D_FAIRYDUST[] PROGMEM = "3D Feenstaub@!,Abstand,Dicke,,,Nachleuchten;!;!;12;sx=90,ix=128,c1=64,pal=31";
 
 // ---------------------------------------------------------------------------------------------
 // 3D Regen: drops fall through the tree, an LED lights up near a drop, with a short tail above it.
@@ -127,7 +127,7 @@ static void mode_3d_rain(void) {
   });
   return;
 }
-static const char _data_FX_MODE_3D_RAIN[] PROGMEM = "3D Regen@!,Menge,Tropfengroesse;!,!;!;12;sx=110,ix=80,c1=40,pal=9";
+static const char _data_FX_MODE_3D_RAIN[] PROGMEM = "3D Regen@!,Menge,Tropfengroesse;!,!;!;12;sx=110,ix=140,c1=120,pal=9";
 
 // ---------------------------------------------------------------------------------------------
 // 3D Nebel: slowly drifting 3D noise field mapped to the palette; dark gaps like fog banks.
@@ -140,7 +140,7 @@ static void mode_3d_fog(void) {
   const uint16_t sc16 = 24 + SEGMENT.custom1 / 4;                  // noise units per layout unit * 16
   const uint16_t tz = (uint16_t)(int)(t * 60.0f);
   const uint16_t ty = (uint16_t)(int)(t * 30.0f);
-  const float thr = 40.0f + float(SEGMENT.intensity) * 0.35f;
+  const float thr = 90.0f + float(SEGMENT.intensity) * 0.25f;
   const uint8_t hueShift = (uint8_t)(int)(t * 8.0f);
   Mapper m(SEGMENT);
   m.each([&](unsigned, uint16_t, const P& p) -> uint32_t {
@@ -154,7 +154,7 @@ static void mode_3d_fog(void) {
   });
   return;
 }
-static const char _data_FX_MODE_3D_FOG[] PROGMEM = "3D Nebel@!,Dichte,Massstab;!,!;!;12;sx=60,ix=100,c1=64,pal=7";
+static const char _data_FX_MODE_3D_FOG[] PROGMEM = "3D Nebel@!,Dichte,Massstab;!,!;!;12;sx=60,ix=128,c1=64,pal=7";
 
 // ---------------------------------------------------------------------------------------------
 // 3D Polarlicht: vertical curtains (noise over the horizontal plane) with a wavering height envelope.

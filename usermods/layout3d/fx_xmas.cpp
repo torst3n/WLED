@@ -60,7 +60,7 @@ static void mode_xmas_snowfall(void) {
     return best > 0.02f ? scaled(COOL_WHITE, best) : 0u;
   });
 }
-static const char _data_FX_MODE_XMAS_SNOW[] PROGMEM = "Xmas Schneefall@!,Dichte,Flockengroesse,,,Schneedecke;;;12;sx=110,ix=120,c1=60";
+static const char _data_FX_MODE_XMAS_SNOW[] PROGMEM = "Xmas Schneefall@!,Dichte,Flockengroesse,,,Schneedecke;;;12;sx=110,ix=200,c1=110,o1=1";
 
 // ---------------------------------------------------------------------------------------------
 // Xmas Zuckerstange: red/white helical stripes rotating around the tree.
@@ -255,7 +255,7 @@ static void mode_xmas_lighthouse(void) {
     return col;
   });
 }
-static const char _data_FX_MODE_XMAS_LIGHTHOUSE[] PROGMEM = "Xmas Leuchtturm@!,Strahlbreite,Hintergrund,,,Doppelstrahl;!;!;12;sx=90,ix=60,c1=40,pal=10";
+static const char _data_FX_MODE_XMAS_LIGHTHOUSE[] PROGMEM = "Xmas Leuchtturm@!,Strahlbreite,Hintergrund,,,Doppelstrahl;!;!;12;sx=90,ix=90,c1=40,pal=10";
 
 // ---------------------------------------------------------------------------------------------
 // Xmas Kerzenschein: warm flicker per LED (noise) plus a gust wave travelling across x.
@@ -270,7 +270,7 @@ static void mode_xmas_candle(void) {
   const uint16_t tt = (uint16_t)(int)(t * 400.0f);
   Mapper m(SEGMENT);
   m.each([&](unsigned, uint16_t ph, const P& p) -> uint32_t {
-    float n = float(perlin8((uint16_t)(ph * 53u), tt)) / 255.0f;
+    float n = clamp01((float(perlin8((uint16_t)(ph * 53u), tt)) - 64.0f) / 128.0f);
     float g = 0.5f + 0.5f * sinf(float(p.x) / 255.0f * 6.2831853f * 1.2f - t * 1.5f);
     float b = (1.0f - F * (1.0f - n) * (1.0f + 2.0f * G * g)) * (1.0f - 0.4f * G * g);
     b = clamp01(b);
@@ -318,7 +318,7 @@ static void mode_xmas_snowglobe(void) {
     }
     pts[k] = { 128.0f + r * sinf(ang), y, 128.0f + r * cosf(ang) };
   }
-  const float rad = 11.0f;
+  const float rad = 13.0f;
   Mapper m(SEGMENT);
   m.each([&](unsigned, uint16_t, const P& p) -> uint32_t {
     float best = 0.0f;
